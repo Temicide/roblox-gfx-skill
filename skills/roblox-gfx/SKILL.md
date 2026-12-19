@@ -1,6 +1,6 @@
 ---
 name: roblox-gfx
-description: Make a Roblox GFX render - a transparent PNG of one player's real avatar, posed on an R6 rig to match a reference image and lit like a showcase/poster (matte soft-plastic look, coloured rims, rounded blocky limbs, contact shadow). Use whenever the user says "make a GFX of <username>", wants a Roblox avatar render/thumbnail/banner character, gives a username plus a pose reference, or wants to re-pose, re-light or re-export an existing GFX scene. Drives Roblox Studio (avatar export) and Blender (scene, pose, light, render).
+description: Make a Roblox GFX render - a transparent PNG of one player's real avatar, posed on an R6 rig to match a reference image and lit like a showcase/poster (matte soft-plastic look, coloured rims, rounded blocky limbs, contact shadow). Use whenever the user says "make a GFX of my avatar", wants a Roblox avatar render/thumbnail/banner character, gives a username plus a pose reference, or wants to re-pose, re-light or re-export an existing GFX scene. Drives Roblox Studio (avatar export) and Blender (scene, pose, light, render).
 ---
 
 # Roblox GFX: username + pose reference -> transparent PNG
@@ -48,8 +48,12 @@ Outputs: `<output root>/<username>/` -> `export/` (OBJ, MTL, atlas PNG), `scene.
    ```
    Opens the rig, hides the rig's own body meshes, imports the OBJ split by group, binds
    the six Studio body parts to the deform bones, attaches accessories to the nearest
-   part's control bone, bevels limbs, legs -> FK. Check the printed report: all six body
+   part's control bone, rounds the torso and limbs, and sets legs to FK. Check the printed report: all six body
    parts found, each accessory on a sensible part.
+   - For old scenes with a thin inner rectangle, rebuild from the original export in a
+     separate output directory. Copy the export folder there under the username and set
+     `GFX_OUTPUT` to the new root. Reapply the pose and lighting. Rendering an existing
+     scene keeps its old geometry. Preserve manual edits in the original file.
 3. **Pose from the reference.** Look at the reference, write `gfx/<username>/pose.json`
    (schema in `scripts/pose.py`; examples `presets/pose-*.json`), including a `"camera"`
    block matched to the reference angle. Render, compare side by side with the
@@ -185,7 +189,10 @@ Camera: `yaw` (+ orbits toward its right), `pitch` (+ looks down), `lens`, `aspe
    box as a quad grid with a wide 8-segment bevel (0.15 limbs, 0.18 torso), sets EXACT normals of
    the ideal rounded box (averaged smooth normals drew an inner rectangle under rim lights), and
    re-projects UVs per side, clamped 1.5 texels inside each island (or edge lines bleed in from
-   the atlas neighbour). Some shirts paint dark lines on panel edges: those still show.
+   the atlas neighbour). Reserve the bevel width before spacing grid cuts. Otherwise
+   Blender clamps the bevel to one cell and the normals draw an inset frame. Inspect the
+   chest and arms under rim light. If a line remains, compare with a plain material on a
+   temporary copy to distinguish shading from painted shirt borders.
 3. **Gloss kills the look.** The references are matte soft plastic. Roughness ~0.9,
    Specular IOR Level ~0.15, big soft area lights, AgX Medium High Contrast. Small hard
    rims + roughness 0.6 + High Contrast read as shiny vinyl.

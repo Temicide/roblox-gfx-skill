@@ -15,13 +15,12 @@ What it does (each step is a trap someone hit):
     UVs only match the atlas it was made with.
   * every other group is an accessory: attached to the nearest part's control bone
     with the rig's own RBX_R6_CHILD_OF convention
-  * limb/torso boxes get merge-by-distance (Studio splits verts at UV seams, which
-    stops a bevel from rounding anything) + a bevel modifier with harden normals
+  * rebuild limb and torso boxes with rounded edges and the Studio UVs
   * body materials: alpha disconnected (opaque), linear filtering, subtle fabric bump
   * legs switched to FK (settings empties' "IK/FK" = 0.0, keyed) so a pose is plain
     per-joint angles like Roblox itself
 """
-import bpy, bmesh, math, os, sys
+import bpy, bmesh, os, sys
 from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gfx_common import (CTRL, DEFORM, PARTS, PART_BOX, ACCESSORY_BONE, LEG_SWITCH,
@@ -70,21 +69,6 @@ def _child_of(obj, arm, bone, name="CHILD_OF"):
     return con
 
 
-def _merge_and_bevel(o):
-    bm = bmesh.new()
-    bm.from_mesh(o.data)
-    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-4)
-    bm.to_mesh(o.data)
-    bm.free()
-    for p in o.data.polygons:
-        p.use_smooth = True
-    m = o.modifiers.new("GFX_Bevel", "BEVEL")
-    m.width, m.segments, m.limit_method = 0.06, 4, "ANGLE"
-    m.angle_limit = math.radians(40)
-    m.harden_normals = True
-    m.miter_outer = "MITER_ARC"
-
-
 def rounded_body(o, radius=None, segments=8, cell=0.125):
     """Replace a Studio body box with a clean rounded box and re-project its UVs.
 
@@ -105,19 +89,19 @@ def rounded_body(o, radius=None, segments=8, cell=0.125):
         k = max(range(3), key=lambda i: abs(n[i]))
         key = (k, 1 if n[k] > 0 else -1)
         sides.setdefault(key, []).append(f)
-    atlas = 1024
+    atlas = (1024, 1024)
     for m in src.materials:
         t = next((n for n in (m.node_tree.nodes if m and m.node_tree else []) if n.type == "TEX_IMAGE" and n.image), None)
         if t:
-            atlas = max(t.image.size) or atlas
+            atlas = tuple(t.image.size) if all(t.image.size) else atlas
             break
-    eps = 1.5 / atlas       # keep bilinear filtering off the neighbouring atlas region (gold edge lines)
+    du, dv = (1.5 / size for size in atlas)       # keep bilinear filtering off the neighbouring atlas region (gold edge lines)
     side_data = {}
     for key, fs in sides.items():
         verts = [v.co.copy() for f in fs for v in f.verts]
         tris = [(i * 3, i * 3 + 1, i * 3 + 2) for i in range(len(fs))]
         us = [l[uv0].uv for f in fs for l in f.loops]
-        box = (min(u.x for u in us) + eps, min(u.y for u in us) + eps, max(u.x for u in us) - eps, max(u.y for u in us) - eps)
+        box = (min(u.x for u in us) + du, min(u.y for u in us) + dv, max(u.x for u in us) - du, max(u.y for u in us) - dv)
         side_data[key] = (BVHTree.FromPolygons(verts, tris), fs, box)
     pts = [v.co for v in bm0.verts]
     mn = Vector(map(min, *pts)); mx = Vector(map(max, *pts))
@@ -125,18 +109,22 @@ def rounded_body(o, radius=None, segments=8, cell=0.125):
     if radius is None:   # Roblox's own R6 chamfer is ~0.065: go well past it or it reads as raw export
         radius = 0.18 if sorted(dims)[1] > 1.5 else 0.15
     bm = bmesh.new()
-    cuts = [max(1, round(d / cell)) for d in dims]
+    # Leave a full bevel width at both ends. A uniform grid lets clamp_overlap
+    # shrink the bevel to one cell while the custom normals still assume r.
+    r = min(radius, min(dims) * 0.3)
+    flat = [d - 2 * r for d in dims]
+    cuts = [max(1, round(d / cell)) for d in flat]
     bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts:
         v.co = Vector((v.co.x * dims.x, v.co.y * dims.y, v.co.z * dims.z)) + ctr
     for axis in range(3):     # cut the box into a grid along each axis
         for i in range(1, cuts[axis]):
-            t = mn[axis] + dims[axis] * i / cuts[axis]
+            t = mn[axis] + r + flat[axis] * i / cuts[axis]
             no = Vector((0, 0, 0)); no[axis] = 1
             bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=no * t, plane_no=no)
-    r = min(radius, min(dims) * 0.3)
     bmesh.ops.bevel(bm, geom=[e for e in bm.edges if e.calc_face_angle(0) > 0.5], offset=r, segments=segments,
                     profile=0.5, affect="EDGES", clamp_overlap=True)
+    bm.normal_update()
     uv = bm.loops.layers.uv.new("UVMap")
     for f in bm.faces:
         n = f.normal
