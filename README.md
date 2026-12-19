@@ -31,6 +31,22 @@ Review the preview and ask for changes to the pose, crop or lighting. With Blend
 
 The first five presets use Cycles. Toon uses Eevee. The gallery backgrounds are for display. The render keeps its transparency.
 
+## More examples
+
+These scenes use the skill’s avatar workflow with custom staging in Blender. Both images are direct Cycles renders.
+
+### Team Japan · AVL
+
+![Eight faceless Roblox players in two rows beneath Team Japan lettering, with the Japanese flag above the AVL logo and player names and positions along the bottom](docs/team-japan-avl.png)
+
+The avatar helper handles one player at a time. For this poster, eight Studio exports share one Blender scene. Staggered rows keep every head visible, and soft bloom catches the white frame. The roster splits around the league logo so longer names have room.
+
+### After class
+
+![A white-haired Roblox avatar seated against a classroom wall below a chalkboard in a grainy black-and-white scene](docs/after-class.png)
+
+The low camera puts the viewer near the seated avatar. The chalkboard and empty wall establish the classroom, while soft shadows anchor the rigid legs to the carpet. The grain comes from Cycles sampling.
+
 ## Install
 
 ```bash
@@ -64,4 +80,4 @@ The [skill guide](skills/roblox-gfx/SKILL.md) covers custom poses, camera contro
 
 ## License
 
-[MIT](LICENSE). The skill supports one rigid R6 character per render. Aeresei distributes the rig under its own terms. This independent project is unaffiliated with Roblox Corporation. Render only avatars you have permission to use.
+[MIT](LICENSE). The avatar helper builds one R6 character at a time. The examples do not grant rights to the depicted avatar items or league logo. Aeresei distributes the rig under its own terms. This independent project is unaffiliated with Roblox Corporation. Render only avatars you have permission to use.
