@@ -1,9 +1,17 @@
 ---
 name: roblox-gfx
-description: Use only Blender and Roblox Studio for artwork and compositing. Never use AI-generated images. Create team rosters, faceless avatars, adjustable glow, thumbnails, banners and transparent R6 renders. Prefer verified free community models for environments and props. Use whenever the user says "make a GFX of my avatar", wants a Roblox avatar render/thumbnail/banner character, gives a username plus a pose reference, or wants to re-pose, re-light or re-export an existing GFX scene. Drives Roblox Studio (avatar export) and Blender (scene, pose, light, render).
+description: Create or revise Roblox GFX from reference images using Roblox Studio and Blender. Use for photos, screenshots, illustrations or sketches that guide a full scene, thumbnail, banner, portrait, transparent cutout or multi-character composition. Match the requested pose, framing, setting, lighting and visual style with editable assets. Also use for avatar posing, relighting and re-export. Never use AI-generated imagery.
 ---
 
-# Roblox GFX thumbnails and avatar renders
+# Reference-based Roblox GFX
+
+## Start with the user's image
+
+1. Identify what the user wants to borrow from each reference. A reference can guide the whole scene or just one element, such as the pose, lens, lighting or layout. Follow explicit changes over details in the image.
+2. Read the shot before choosing a preset. Identify the aspect ratio, crop, subject placement, camera height, perspective, silhouettes, contact points, foreground and background layers, key light direction, color and contrast.
+3. Choose the output from the request. For a complete scene, block out the camera, subjects, environment and props together in Blender. For an isolated avatar, use the transparent portrait workflow. Use the optional multi-avatar helper only when the shot calls for several characters.
+4. Keep the original avatar appearance by default. Add faceless styling, bloom, type, logos or organized rows only when the reference or user calls for them. Examples never supply defaults for a different project.
+5. Compare a direct camera preview to the reference. Correct framing and pose first, then lighting, materials and smaller details. Preserve approved choices across revisions. Follow the review gate below before the final render.
 
 ## Mandatory avatar proportions
 
@@ -35,36 +43,12 @@ description: Use only Blender and Roblox Studio for artwork and compositing. Nev
 4. Arrange, rescale, recolor and light environment and prop geometry in Blender or Studio. Keep it editable in named collections or folders. Compare a direct camera render against the reference for framing, contact, occlusion and depth. Keep the review and approval steps.
 5. Save `SOURCES.md` beside the scene with creator, source links, asset filenames or IDs, license evidence, required credits and changes. Include required attribution with delivery. Distinguish models actually used from sites only searched. Provide the direct PNG and editable scene when permitted.
 
-For full thumbnails, compose all riders, props and scenery in one editable scene.
+For full scenes, compose all subjects, props and scenery in one editable scene.
 Use its camera and native render settings. The avatar helper below handles one
 character at a time and assumes a transparent cutout. Reuse a verified matching
 OBJ, MTL and textures when available unless the user requests a fresh export.
 Skip step 1 in that case. For a complete scene, use its own render command
 after approval and verify framing and source inputs instead of transparent corners.
-
-## Team lineups, faceless heads and glow
-
-Run `roster` in a separate headless Blender process for multiple avatars in one editable scene. Open its saved scene for live review. Start from [roster-example.json](presets/roster-example.json). Collect or reuse one verified Studio export per username under the same output root. Keep every player's OBJ, MTL and atlas files together in their own export folder. Do not merge folders with colliding Handle filenames.
-
-```bash
-blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
-  --python scripts/gfx_cli.py -- roster team.json preview save
-```
-
-- Set a fresh output `name`. The builder refuses to overwrite an existing roster scene. It poses each rig separately and copies the posed parts and packed materials into named collections in `<output root>/<name>/scene.blend`. The resulting roster uses rigid meshes parented to player empties. Use the source pose to change joint angles, or move and rotate the editable parts directly. No live armatures are carried into the roster.
-- List `players` in screen order. Optional `position` is [X,Y,Z] in studs. Positive X moves left in the default camera, positive Y moves toward the lens and Z raises the player. Omit positions for an evenly spaced row. For two rows, lift the back row and bring the front row forward. Choose each `pose` by preset name, inline pose object or JSON path relative to the manifest. The roster uses one top-level camera, look and light rig. Individual pose cameras and cheats are ignored.
-- Review all heads for overlaps, hidden features and stray accessories. Check the output of `audit` for rigid dimensions and scale, and inspect the camera from the side. Add typography, logos and scenery separately in Blender when requested. Use the scene's own render settings for full posters. The CLI preview and final helpers produce transparent cutouts.
-- To revise a saved lineup, open its scene and use `glow subtle preview save`, for example. Avoid running `roster` again over user edits. Follow the same approval gate as a portrait.
-
-### Faceless controls
-
-For a single player run `build USER pose confident look matte faceless glow subtle preview save`. Apply `faceless` after material and light setup. For a lineup set `faceless` globally or override it per player. Default is false. Keep hair, eyewear and hats. The head gets a separate material and the Studio atlas stays intact.
-
-Use `faceless options.json` or a player's `faceless` object for special cases. Example options are `{"hide":["Handle4"],"reverse":true,"skin":[0.72,0.42,0.25]}`. All three keys are optional. Inspect each export first. Hide only verified face overlays by exact object name from the build report. Never reuse these example IDs blindly. For sculpted expressions, `reverse` turns only the head 180 degrees beneath the accessories. Confirm the back is blank and the silhouette still fits. Supply linear RGB in [0,1] if automatic skin sampling misses. Start from the original export to restore a face or change the baked roster settings.
-
-### Glow controls
-
-Use `glow off|subtle|medium|strong` or a strength from 0 to 1 after choosing the look. Omit it for the preset default. The roster accepts the same values in `glow`. For live review run `looks.glow("subtle")` on the skill's compositor. This rebuilds the skill post nodes while retaining the preset grade, vignette and outline. Preserve manually edited node trees separately. Inspect faces, text contrast, edge glow and corner transparency before approval.
 
 ## Pipeline (per character)
 
@@ -135,6 +119,30 @@ Outputs: `<output root>/<username>/` -> `export/` (OBJ, MTL, atlas PNG), `scene.
 From the MCP every module works on the live file the same way (`pose.apply_pose`,
 `light_presets.apply`, `camera.setup`, `render.preview`). Prefer the live path once the
 user is reviewing, so what they see is what renders.
+
+## Optional multi-avatar scenes
+
+Run `roster` in a separate headless Blender process for multiple avatars in one editable scene. Open its saved scene for live review. Start from [roster-example.json](presets/roster-example.json). Collect or reuse one verified Studio export per username under the same output root. Keep every player's OBJ, MTL and atlas files together in their own export folder. Do not merge folders with colliding Handle filenames.
+
+```bash
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python scripts/gfx_cli.py -- roster cast.json preview save
+```
+
+- Set a fresh output `name`. The builder refuses to overwrite an existing roster scene. It poses each rig separately and copies the posed parts and packed materials into named collections in `<output root>/<name>/scene.blend`. The resulting roster uses rigid meshes parented to player empties. Use the source pose to change joint angles, or move and rotate the editable parts directly. No live armatures are carried into the roster.
+- List `players` in screen order. Optional `position` is [X,Y,Z] in studs. Positive X moves left in the default camera, positive Y moves toward the lens and Z raises the player. Omit positions for an evenly spaced row. For two rows, lift the back row and bring the front row forward. Choose each `pose` by preset name, inline pose object or JSON path relative to the manifest. The roster uses one top-level camera, look and light rig. Individual pose cameras and cheats are ignored.
+- Review all heads for overlaps, hidden features and stray accessories. Check the output of `audit` for rigid dimensions and scale, and inspect the camera from the side. Add typography, logos and scenery separately in Blender when requested. Use the scene's own render settings for full scenes. The CLI preview and final helpers produce transparent cutouts.
+- To revise a saved group scene, open its scene and use `glow subtle preview save`, for example. Avoid running `roster` again over user edits. Follow the same approval gate as a portrait.
+
+### Faceless controls
+
+For a single player run `build USER pose confident look matte faceless glow subtle preview save`. Apply `faceless` after material and light setup. For a multi-avatar scene set `faceless` globally or override it per player. Default is false. Keep hair, eyewear and hats. The head gets a separate material and the Studio atlas stays intact.
+
+Use `faceless options.json` or a player's `faceless` object for special cases. Example options are `{"hide":["Handle4"],"reverse":true,"skin":[0.72,0.42,0.25]}`. All three keys are optional. Inspect each export first. Hide only verified face overlays by exact object name from the build report. Never reuse these example IDs blindly. For sculpted expressions, `reverse` turns only the head 180 degrees beneath the accessories. Confirm the back is blank and the silhouette still fits. Supply linear RGB in [0,1] if automatic skin sampling misses. Start from the original export to restore a face or change the baked roster settings.
+
+### Glow controls
+
+Use `glow off|subtle|medium|strong` or a strength from 0 to 1 after choosing the look. Omit it for the preset default. The roster accepts the same values in `glow`. For live review run `looks.glow("subtle")` on the skill's compositor. This rebuilds the skill post nodes while retaining the preset grade, vignette and outline. Preserve manually edited node trees separately. Inspect faces, text contrast, edge glow and corner transparency before approval.
 
 ## Cheat to camera (scripts/cheat.py)
 
