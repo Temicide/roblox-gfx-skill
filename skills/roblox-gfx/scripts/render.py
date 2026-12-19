@@ -64,7 +64,11 @@ def _render(path, samples, res_long, depth):
     sc = bpy.context.scene
     if sc.frame_current != POSE_FRAME:
         sc.frame_set(POSE_FRAME)
-    gfx_pose.lock_live_pose(POSE_FRAME)
+    if "gfx_roster" in sc:
+        import roster
+        roster.check()
+    else:
+        gfx_pose.lock_live_pose(POSE_FRAME)
     import light_presets
     light_presets.fit_catcher_to_camera()
     keep = (sc.render.resolution_x, sc.render.resolution_y)
@@ -76,62 +80,7 @@ def _render(path, samples, res_long, depth):
     sc.render.resolution_x, sc.render.resolution_y = keep[0], keep[1]
     if not os.path.exists(path):
         raise RuntimeError(f"render reported done but {path} does not exist")
-    clean_alpha(path)
     return path
-
-
-def clean_alpha(path, faint=16 / 255, reach=6):
-    """Remove alpha speckle. With a shadow catcher in the scene Cycles scatters isolated
-    1-3% alpha pixels over the empty background (even where no catcher is visible), so
-    'transparent' corners are not actually 0. Any pixel fainter than `faint` that lies
-    more than `reach` px from real content (alpha >= faint) is zeroed; the soft tail of
-    a real shadow stays because it touches the shadow."""
-    import numpy as np
-    img = bpy.data.images.load(path, check_existing=False)
-    try:
-        w, h = img.size
-        px = np.empty(w * h * 4, dtype=np.float32)
-        img.pixels.foreach_get(px)
-        px = px.reshape(h, w, 4)
-        a = px[:, :, 3]
-        near = a >= faint
-        for _ in range(reach):   # binary dilation by 1 px per pass
-            g = near.copy()
-            g[1:] |= near[:-1]; g[:-1] |= near[1:]; g[:, 1:] |= near[:, :-1]; g[:, :-1] |= near[:, 1:]
-            near = g
-        kill = (a < faint) & ~near
-        px[kill] = 0.0
-        img.pixels.foreach_set(px.ravel())
-        img.filepath_raw = path
-        img.file_format = "PNG"
-        img.save()
-        return int(kill.sum())
-    finally:
-        bpy.data.images.remove(img)
-
-
-def on_background(path, out=None, rgb=(0.62, 0.64, 0.68)):
-    """Composite a transparent render over flat grey for REVIEW (the shadow is invisible on
-    a black or white viewer). Not the deliverable."""
-    import numpy as np
-    out = out or path.replace(".png", "_onbg.png")
-    img = bpy.data.images.load(path, check_existing=False)
-    try:
-        w, h = img.size
-        px = np.empty(w * h * 4, dtype=np.float32)
-        img.pixels.foreach_get(px)
-        px = px.reshape(-1, 4)
-        a = px[:, 3:4]
-        # Blender gives straight-alpha linear floats for PNG; composite in display space is fine for review
-        px[:, :3] = px[:, :3] * a + np.array(rgb, np.float32) * (1 - a)
-        px[:, 3] = 1.0
-        img.pixels.foreach_set(px.ravel())
-        img.filepath_raw = out
-        img.file_format = "PNG"
-        img.save()
-    finally:
-        bpy.data.images.remove(img)
-    return out
 
 
 def _user():
@@ -144,7 +93,7 @@ def preview(path=None, samples=32, res_long=1024):
         n = len([p for p in glob.glob(os.path.join(d, "preview_*.png")) if not p.endswith("_onbg.png")]) + 1
         path = os.path.join(d, f"preview_{n:02d}.png")
     _render(path, samples, res_long, "8")
-    return {"path": path, "on_bg": on_background(path), "check": check(path, strict=False)}
+    return {"path": path, "check": check(path, strict=False)}
 
 
 def final(path=None, samples=256, res_long=3000):
@@ -219,6 +168,8 @@ def unbound_accessories():
         if "gfx_accessory" in o:
             ok = any(c.type == "CHILD_OF" and c.target == ctrl and c.subtarget in ctrl.pose.bones
                      and c.influence > 0.99 for c in o.constraints)
+            if "gfx_roster" in bpy.context.scene:
+                ok = o.parent is not None and o.parent.get("gfx_part") == o["gfx_accessory"]
             if not ok:
                 bad.append(o.name)
     return bad
@@ -260,13 +211,14 @@ def _workbench(path, cam, res_long, flat=False):
 
 
 def witness(orbit=75.0, res_long=768, path=None):
-    """Main view | a camera orbited `orbit` deg around the character, side by side on grey.
-    Shows the user what the cheats look like off-camera (broken there, right from the camera)."""
-    import numpy as np, camera as gfx_camera, light_presets
+    """Return two unmodified Blender renders for reviewing the pose."""
+    import camera as gfx_camera, light_presets
     from mathutils import Matrix
     sc, d = bpy.context.scene, user_dir(_user())
     if path is None:
-        n = len(glob.glob(os.path.join(d, "witness_*.png"))) + 1
+        n = 1
+        while any(glob.glob(os.path.join(d, f"witness_{n:02d}*.png"))):
+            n += 1
         path = os.path.join(d, f"witness_{n:02d}.png")
     main = sc.camera
     tgt = light_presets.target().location.copy()
@@ -277,25 +229,12 @@ def witness(orbit=75.0, res_long=768, path=None):
     w.matrix_world = rot @ main.matrix_world
     w.data.sensor_width = main.data.sensor_width
     gfx_camera.refit(cam=w)
-    a = _workbench(path.replace(".png", "_a.png"), main, res_long)
-    b = _workbench(path.replace(".png", "_b.png"), w, res_long)
-    imgs = []
-    for p in (a, b):
-        im = bpy.data.images.load(p, check_existing=False)
-        px = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(px)
-        px = px.reshape(im.size[1], im.size[0], 4)
-        al = px[:, :, 3:4]
-        px[:, :, :3] = px[:, :, :3] * al + 0.62 * (1 - al); px[:, :, 3] = 1
-        imgs.append(px); bpy.data.images.remove(im); os.remove(p)
-    h = max(i.shape[0] for i in imgs)
-    imgs = [np.pad(i, ((0, h - i.shape[0]), (0, 0), (0, 0)), constant_values=1) for i in imgs]
-    gap = np.ones((h, 8, 4), np.float32)
-    out = np.concatenate([imgs[0], gap, imgs[1]], axis=1)
-    im = bpy.data.images.new("gfx_witness", out.shape[1], out.shape[0], alpha=True)
-    im.pixels.foreach_set(out.ravel()); im.filepath_raw = path; im.file_format = "PNG"; im.save()
-    bpy.data.images.remove(im)
-    bpy.data.objects.remove(w, do_unlink=True)
-    return path
+    try:
+        orbit_path = os.path.splitext(path)[0] + "_orbit.png"
+        return {"main": _workbench(path, main, res_long),
+                "orbit": _workbench(orbit_path, w, res_long)}
+    finally:
+        bpy.data.objects.remove(w, do_unlink=True)
 
 
 def silhouette(px=150, path=None):

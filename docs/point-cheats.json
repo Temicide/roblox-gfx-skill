@@ -1,4 +1,3 @@
 [
-  {"op": "unforeshorten", "part": "right_arm", "amount": 0.5},
-  {"op": "scale", "part": "right_arm", "s": 1.1}
+  {"op": "unforeshorten", "part": "right_arm", "amount": 0.5}
 ]

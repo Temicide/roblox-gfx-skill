@@ -1,51 +1,12 @@
 # Roblox GFX for Blender
 
-Give your agent a Roblox username and a pose reference. Get a posed R6 character in an editable Blender scene and a transparent PNG ready for your thumbnail, banner or player card.
+Turn Roblox Studio exports into **posed R6 portraits and team lineups**. Give your agent a username, a pose reference or a roster. Review a Blender preview, adjust the lighting and take home an editable scene and a PNG.
 
-![Three portraits of the same rounded R6 avatar lit with red rim, warm studio and blue rim lights](docs/r6-studio-lighting.png)
+![Team Japan poster with eight faceless Roblox avatars, a Japanese flag and the AVL league logo](docs/team-japan-avl.png)
 
-*One avatar, three lighting rigs.* From left to right, these portraits use `poster-red-rim`, `studio-warm` and `poster-blue-rim` with the `confident` pose and `matte` finish.
+*Team Japan · AVL* — Eight Studio avatars in two rows, with semi-realistic materials and subtle glow. The flag, lettering and league badge were staged separately in Blender.
 
-## Start with a reference
-
-Attach a pose image and try a request like this one.
-
-> Render my Roblox avatar in this pose. My username is ExamplePlayer. Use soft matte lighting with a blue rim. Show me the camera view before the final render.
-
-The skill loads the avatar in Roblox Studio and opens **Export Selection**. Save the OBJ when prompted. Blender uses the exported clothing and accessories, rounds the torso and limbs, and binds the character to the R6 rig.
-
-Review the preview and ask for changes to the pose, crop or lighting. With Blender MCP connected, you can also adjust the scene by hand. Once you approve the shot, the skill renders a 16-bit RGBA PNG at 3000 pixels on the long side.
-
-## Choose a finish
-
-![Six Blender renders of the pointing pose, labeled Matte, Cartoony, Shiny, Semi-realistic, Realistic and Toon](docs/r6-preset-gallery.png)
-
-| Preset | What to look for |
-| --- | --- |
-| `matte` | Soft highlights that keep clothing details clear |
-| `cartoony` | Stronger color and a light glow |
-| `shiny` | Bright reflections along the rounded edges |
-| `semi-realistic` | Soft skin shading, fabric sheen and a warm grade |
-| `realistic` | Fine surface texture and outdoor lighting |
-| `toon` | Three bands of shading and a sticker outline |
-
-The first five presets use Cycles. Toon uses Eevee. The gallery backgrounds are for display. The render keeps its transparency.
-
-## More examples
-
-These scenes use the skill’s avatar workflow with custom staging in Blender. Both images are direct Cycles renders.
-
-### Team Japan · AVL
-
-![Eight faceless Roblox players in two rows beneath Team Japan lettering, with the Japanese flag above the AVL logo and player names and positions along the bottom](docs/team-japan-avl.png)
-
-The avatar helper handles one player at a time. For this poster, eight Studio exports share one Blender scene. Staggered rows keep every head visible, and soft bloom catches the white frame. The roster splits around the league logo so longer names have room.
-
-### After class
-
-![A white-haired Roblox avatar seated against a classroom wall below a chalkboard in a grainy black-and-white scene](docs/after-class.png)
-
-The low camera puts the viewer near the seated avatar. The chalkboard and empty wall establish the classroom, while soft shadows anchor the rigid legs to the carpet. The grain comes from Cycles sampling.
+[Install](#install) · [Try a portrait](#try-a-portrait) · [Build a lineup](#build-a-lineup) · [More examples](#more-examples) · [Run from the terminal](#run-from-the-terminal)
 
 ## Install
 
@@ -53,31 +14,108 @@ The low camera puts the viewer near the seated avatar. The chalkboard and empty 
 npx skills add Temicide/roblox-gfx-skill
 ```
 
-Choose your agent, then copy [LOCAL.example.md](skills/roblox-gfx/LOCAL.example.md) to `LOCAL.md` in the installed skill folder. Set the Blender executable, rig file and output folder there. The environment variables `GFX_RIG` and `GFX_OUTPUT` override the last two paths.
+1. Choose the agent you use with Roblox Studio. You'll need **Roblox Studio with MCP**, **Blender 5.x** and **Python 3**. Blender MCP enables live review and manual adjustments.
+2. Download [Aeresei’s free R6 IK + FK rig v2.5](https://devforum.roblox.com/t/r6-ik-fk-blender-rig-v25/3586405). Keep the rig in a permanent location.
+3. In the installed skill folder, copy [LOCAL.example.md](skills/roblox-gfx/LOCAL.example.md) to `LOCAL.md`. Set the Blender executable, rig path and output folder. You can override the last two with `GFX_RIG` and `GFX_OUTPUT`.
 
-You’ll need Blender 5.x, Python 3, Roblox Studio with its MCP server and the free [Aeresei R6 IK + FK rig v2.5](https://devforum.roblox.com/t/r6-ik-fk-blender-rig-v25/3586405). Download the rig separately. The Blender MCP add-on enables live review. The examples here were rendered in Blender 5.3.1.
+## Try a portrait
 
-## Recreate the pointing pose
+Attach a reference and replace the username in this prompt.
 
-An arm aimed directly at the lens can look short. The [pose adjustments](docs/point-cheats.json) turn the arm slightly away from the lens and scale it up by 10%. The side view shows how that changes the pose in 3D.
+> Use roblox-gfx to pose ExamplePlayer like this reference. Keep the original R6 proportions and the glasses. Make the head faceless, use warm studio lighting and show me a preview with subtle glow.
 
-![The pointing pose seen through the render camera and from 75 degrees to the side](docs/r6-camera-views.png)
+If a matching export already exists, the skill can reuse it. Otherwise, save the OBJ when Studio opens **Export Selection**. Keep the MTL and textures beside it. The agent builds the rigged portrait and shows you the camera view before the final render.
 
-To run the gallery example without opening Blender, clone this repository and run the following commands from its root. Set the paths for your machine. Place the Studio export in `$GFX_OUTPUT/Roblox/export/` with `gfx_Roblox.obj`, its MTL and the original textures. Use a fresh output folder to preserve any existing scene.
+![The same R6 avatar in red rim light, warm studio light and blue rim light](docs/r6-studio-lighting.png)
 
-```bash
-export GFX_RIG="$HOME/rigs/Aeresei_R6_IKFK_v2.5.blend"
-export GFX_OUTPUT="$HOME/roblox-gfx"
+*One pose, three lighting rigs.* From left to right, `poster-red-rim`, `studio-warm` and `poster-blue-rim`.
 
-blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
-  --python skills/roblox-gfx/scripts/gfx_cli.py -- \
-  build Roblox pose point look matte cheat docs/point-cheats.json preview witness save
+## Build a lineup
+
+> Put PlayerOne, PlayerTwo and PlayerThree in one scene. Bring PlayerTwo forward. Use the confident pose on the left, keep PlayerThree’s face and make the other two faceless. Use semi-realistic materials and subtle glow.
+
+The roster builder poses each player on a separate rig, then collects the rigid parts in **one Blender scene**. Each player has a named collection and a parent object for repositioning. Accessories follow their assigned body parts. The assembled scene contains editable meshes with packed textures. Keep the pose files if you want to rebuild from the rigs.
+
+For a second row, move players up and back. Check the camera view for hidden faces and overlapping hair. The builder frames the group automatically. Poster backgrounds, type and branding are separate art direction steps.
+
+### Faces and glow
+
+| Request | Setting | What changes |
+| --- | --- | --- |
+| Keep the original face | `"faceless": false` | Uses the Studio appearance. This is the default. |
+| Make everyone faceless | `"faceless": true` | Gives each head its own skin material. Individual players can override it. |
+| Reduce the glow | `"glow": "subtle"` | Adds a narrow halo to bright edges. |
+| Adjust the intensity | `off`, `subtle`, `medium`, `strong` or a number from 0 to 1 | Changes bloom independently of the lighting and color grade. |
+
+Some faces include a separate mask or a sculpted mouth. Inspect the preview before hiding accessories. The [faceless controls](skills/roblox-gfx/SKILL.md#faceless-controls) explain how to hide a specific overlay, turn the blank side of a head forward or supply a skin color.
+
+## More examples
+
+### After class
+
+![A white-haired Roblox avatar seated against a classroom wall below a chalkboard](docs/after-class.png)
+
+A photograph of **Bobby Fischer** inspired the seated pose and framing. The classroom was built in Blender. The grain comes from Cycles sampling.
+
+### Six finishes
+
+![The same pointing pose rendered in matte, cartoony, shiny, semi-realistic, realistic and toon styles](docs/r6-preset-gallery.png)
+
+| Look | Best for |
+| --- | --- |
+| `matte` | Soft highlights and readable clothing |
+| `cartoony` | Vivid colors and a light bloom |
+| `shiny` | Glossy reflections along rounded edges |
+| `semi-realistic` | Soft skin shading, fabric sheen and a warm grade |
+| `realistic` | Fine surface texture and outdoor lighting |
+| `toon` | Flat shading and a sticker outline |
+
+The first five looks use Cycles. Toon uses Eevee. The gallery shows the finishes against backgrounds. The portrait and lineup commands below export transparent PNGs.
+
+## Run from the terminal
+
+Clone the repository and run these commands from its root with Blender on your PATH. Set `GFX_RIG` and `GFX_OUTPUT` in your shell for these commands. Use a fresh output folder for new work. Each player needs a separate Studio export, as shown below.
+
+```text
+$GFX_OUTPUT/
+  PlayerOne/export/
+    gfx_PlayerOne.obj
+    gfx_PlayerOne.mtl
+    Handle1_diff.png
 ```
 
-Open `$GFX_OUTPUT/Roblox/` to find the editable `scene.blend`, the transparent preview and the two-camera comparison. To reproduce the blue-lit portrait above, replace everything after `build Roblox` with `pose confident look matte lights poster-blue-rim preview save` and crop the preview to the upper body.
+Keep all textures named by the MTL. Different avatars often use identical filenames.
 
-The [skill guide](skills/roblox-gfx/SKILL.md) covers custom poses, camera controls and render checks. The [research notes](docs/research.md) explain the techniques behind them.
+### Single player
 
-## License
+```bash
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python skills/roblox-gfx/scripts/gfx_cli.py -- \
+  build PlayerOne pose confident look matte lights studio-warm faceless glow subtle preview save
+```
 
-[MIT](LICENSE). The avatar helper builds one R6 character at a time. The examples do not grant rights to the depicted avatar items or league logo. Aeresei distributes the rig under its own terms. This independent project is unaffiliated with Roblox Corporation. Render only avatars you have permission to use.
+### Multiple players
+
+Copy [roster-example.json](skills/roblox-gfx/presets/roster-example.json) to `team.json`. Replace the usernames with the names of your export folders. Choose a fresh output name for each new build.
+
+```bash
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python skills/roblox-gfx/scripts/gfx_cli.py -- roster team.json preview save
+```
+
+The example writes `Lineup/scene.blend` and a numbered preview under your output folder. To change the glow without rebuilding the roster, reopen the saved scene.
+
+```bash
+blender -b "$GFX_OUTPUT/Lineup/scene.blend" --disable-autoexec --python-exit-code 1 \
+  --python skills/roblox-gfx/scripts/gfx_cli.py -- glow medium preview save
+```
+
+After approval, use `final` for a 16-bit RGBA cutout at 3000 pixels on the long side. For a finished poster with a background, use the scene’s own camera and render settings.
+
+## Resources and license
+
+- [Skill guide](skills/roblox-gfx/SKILL.md) · [Pose and camera research](docs/research.md)
+- Tested with Blender 5.3.1. The artwork workflow uses Blender and Roblox Studio. Reference images guide the composition. Original Studio textures stay intact.
+- [MIT license](LICENSE) for the code. Aeresei’s rig has separate terms. Avatar items and league branding belong to their respective owners. Use assets you have permission to render.
+
+This independent project is unaffiliated with Roblox Corporation.

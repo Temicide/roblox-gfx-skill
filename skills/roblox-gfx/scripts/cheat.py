@@ -1,26 +1,19 @@
-"""Cheat to camera: move/rotate/scale parts so they read best from the ONE render camera.
+"""Cheat to camera: move and rotate rigid avatar parts so they read best from the ONE render camera.
 
   cheat.apply([{"op": "slide", "part": "right_arm", "k": 0.85}, ...])   # keyed at POSE_FRAME
   cheat.audit()                                                        # measured flags + suggested ops
 
-The render camera is the only judge: nothing broken may be VISIBLE from it, anything it can't see
-is allowed (Glitch Productions / Encanto / SFM practice). Apply cheats AFTER camera.setup and
-follow with camera.refit() (lens + shift only): ray-based ops are exact only while the camera
-POSITION stays put.
-
-Parts: head, torso, right_arm, left_arm, right_leg, left_leg, prop:<object name>.
-Move/rotate act on the FK control (dive.py proved it); scale acts on the Positioner, which
-scales the limb about its joint and carries the accessories bound to it (FK scale is inert,
-object scale pivots at the world origin - both measured 2026-12-19).
+Preserve avatar dimensions. Intentional joint gaps are allowed. Apply after camera setup.
+Only independent props may be scaled.
 
 Ops (degrees, studs):
-  slide         k | depth   homothety about the camera centre: picture unchanged, depth x k
+  slide         k | depth   translate along camera ray (size compensation for props only)
   toward        studs       along the camera ray, no size compensation: same spot, bigger
   screen_move   x, y        in the picture plane through the joint (camera right / up)
   screen_rotate deg         about the view axis through the joint (+ = counter-clockwise)
   unforeshorten amount      rotate a limb toward the picture plane (0..1 of the way)
   face_camera   deg         turn a box about its long axis so a face reads, not an edge
-  scale         s           Positioner / Head / prop scale
+  scale         s           independent prop scale only
   reattach      -           put the joint back on its socket's camera ray at its current depth
 """
 import bpy, json, math, os, sys
@@ -106,13 +99,11 @@ def _world_xform(part, T):
 
 def _scale(part, s):
     o = _prop(part)
-    if o:
+    if o and "gfx_part" not in o and "gfx_accessory" not in o:
         P = pivot(part)
         _world_xform(part, Matrix.Translation(P) @ Matrix.Scale(s, 4) @ Matrix.Translation(-P))
         return
-    pb = _arm().pose.bones[PARTS[part][1]]
-    pb.scale = Vector(pb.scale) * s
-    _upd()
+    raise ValueError("Avatar proportions are fixed. Move or rotate the part instead.")
 
 
 def _rot_about(part, P, axis, ang):
@@ -155,7 +146,8 @@ def slide(part, k=None, depth=None):
         k = (dist + float(depth or 0)) / dist
     k = float(k)
     _world_xform(part, Matrix.Translation((k - 1) * (P - C)))
-    _scale(part, k)
+    if _prop(part) is not None:
+        _scale(part, k)
     return {"k": round(k, 4)}
 
 
@@ -329,8 +321,7 @@ def audit(gap_px=3.0, stub=0.55):
                           "screen_len": round((e2 - p2).length, 1)}
             if ratio < stub:
                 flags.append({"flag": "foreshortening", "part": part, "value": round(ratio, 2),
-                              "suggest": [{"op": "unforeshorten", "part": part, "amount": 0.5},
-                                          {"op": "scale", "part": part, "s": 1.1}]})
+                              "suggest": [{"op": "unforeshorten", "part": part, "amount": 0.5}]})
         S = socket(part)
         s2, _ = _px(S)
         g = (s2 - p2).length

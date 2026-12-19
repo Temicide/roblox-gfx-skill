@@ -46,7 +46,7 @@ MAP = {
 # MasterControl's location axes: local X -> world +X, local Y -> world +Z, local Z -> world -Y
 ROOT_LOC = lambda off: Vector((off[0], off[2], -off[1]))
 CONTROLLED = sorted({v[0] for v in MAP.values()})
-# bones whose SCALE the cheats use (Positioners scale a limb about its joint; FK scale is inert)
+# Reset legacy scale keys when applying a rigid pose.
 SCALE_BONES = ["RightArm_Positioner", "LeftArm_Positioner", "RightLeg_Positioner",
                "LeftLeg_Positioner", "PrimaryTorso_Positioner", "Head"]
 
@@ -122,7 +122,7 @@ def lock_live_pose(frame=None):
     for pb in arm.pose.bones:
         pb.keyframe_insert("rotation_quaternion", frame=frame)
         pb.keyframe_insert("location", frame=frame)
-        pb.keyframe_insert("scale", frame=frame)   # Positioner scale cheats
+        pb.keyframe_insert("scale", frame=frame)
         n += 1
     return {"locked_bones": n, "frame": frame}
 

@@ -274,11 +274,15 @@ def shadow(mode):
 # ------------------------------------------------------------------ compositor post (Blender 5.x)
 
 def post_setup(post=None, px_scale=1.0):
-    """Build scene.compositing_node_group from a look's post block. Empty -> compositing off.
+    """Build scene.compositing_node_group from a look's post block. Clean shadow noise in Blender before writing the render.
     Glow keeps its spill on a transparent PNG: alpha out = max(alpha, glow luminance)."""
     sc = bpy.context.scene
     post = json.loads(sc.get("gfx_post", "{}")) if post is None else post
-    if not post:
+    catcher = sc.objects.get("GFX_ShadowCatcher")
+    cleanup = sc.render.film_transparent and catcher is not None and not catcher.hide_render
+    if not post and not cleanup:
+        if sc.compositing_node_group and sc.compositing_node_group.name == "GFX_Post":
+            sc.compositing_node_group = None
         sc.render.use_compositing = False
         return None
     ng = bpy.data.node_groups.get("GFX_Post")
@@ -294,6 +298,32 @@ def post_setup(post=None, px_scale=1.0):
     def place(n):
         nonlocal x
         x += 220; n.location = (x, 0); return n
+    if cleanup:
+        # Preserve faint contact shadows near the subject, suppress isolated speckle.
+        core = place(N.new("ShaderNodeMath"))
+        core.operation = "GREATER_THAN"
+        core.inputs[1].default_value = 16 / 255
+        L(alpha, core.inputs[0])
+        near = place(N.new("CompositorNodeDilateErode"))
+        near.inputs["Type"].default_value = "Distance"
+        near.inputs["Size"].default_value = 6
+        L(core.outputs[0], near.inputs["Mask"])
+        mask = place(N.new("CompositorNodeSetAlpha"))
+        mask.inputs["Type"].default_value = "Apply Mask"
+        L(img, mask.inputs["Image"])
+        L(near.outputs["Mask"], mask.inputs["Alpha"])
+        img = mask.outputs["Image"]
+        clean = place(N.new("ShaderNodeMath"))
+        clean.operation = "MULTIPLY"
+        L(alpha, clean.inputs[0])
+        L(near.outputs["Mask"], clean.inputs[1])
+        alpha = clean.outputs[0]
+        if not post:
+            go.location = (x + 220, 0)
+            L(img, go.inputs[0])
+            sc.compositing_node_group = ng
+            sc.render.use_compositing = True
+            return [n.bl_idname for n in N]
     b = post.get("bloom")
     if b:
         gl = place(N.new("CompositorNodeGlare"))
@@ -361,3 +391,23 @@ def post_setup(post=None, px_scale=1.0):
     sc.compositing_node_group = ng
     sc.render.use_compositing = True
     return [n.bl_idname for n in N]
+
+
+GLOW = {"off": 0, "subtle": 0.13, "medium": 0.23, "strong": 0.33}
+
+
+def glow(level):
+    """Override only bloom, preserving the selected look's other post effects."""
+    strength = GLOW[level] if level in GLOW else float(level)
+    if not 0 <= strength <= 1:
+        raise ValueError("Glow must be off, subtle, medium, strong or 0..1")
+    sc = bpy.context.scene
+    post = json.loads(sc.get("gfx_post", "{}"))
+    if strength:
+        post["bloom"] = {"type": "Bloom", "strength": strength, "threshold": 1.38,
+                         "size": 0.55 if strength <= 0.13 else 0.67}
+    else:
+        post.pop("bloom", None)
+    sc["gfx_post"] = json.dumps(post)
+    post_setup(post)
+    return strength

@@ -1,9 +1,23 @@
 ---
 name: roblox-gfx
-description: Make a Roblox GFX render - a transparent PNG of one player's real avatar, posed on an R6 rig to match a reference image and lit like a showcase/poster (matte soft-plastic look, coloured rims, rounded blocky limbs, contact shadow). Use whenever the user says "make a GFX of my avatar", wants a Roblox avatar render/thumbnail/banner character, gives a username plus a pose reference, or wants to re-pose, re-light or re-export an existing GFX scene. Drives Roblox Studio (avatar export) and Blender (scene, pose, light, render).
+description: Use only Blender and Roblox Studio for artwork and compositing. Never use AI-generated images. Create team rosters, faceless avatars, adjustable glow, thumbnails, banners and transparent R6 renders. Prefer verified free community models for environments and props. Use whenever the user says "make a GFX of my avatar", wants a Roblox avatar render/thumbnail/banner character, gives a username plus a pose reference, or wants to re-pose, re-light or re-export an existing GFX scene. Drives Roblox Studio (avatar export) and Blender (scene, pose, light, render).
 ---
 
-# Roblox GFX: username + pose reference -> transparent PNG
+# Roblox GFX thumbnails and avatar renders
+
+## Mandatory avatar proportions
+
+- Preserve the original Roblox proportions in every draft, preview and final. Treat the head, torso and each limb as rigid pieces. Never stretch, squash, resize, taper, bend or deform them, even off camera. Keep accessories at their original size. This applies to bones, IK stretch, object transforms, modifiers and mesh edits.
+- Use Blender's Move gizmo arrows (G) and Rotate (R), or equivalent translations and rotations in scripts. Move parts independently as needed. Slight separation at the shoulders, hips or neck is fine, even when visible. Exact joint contact is optional. Use the pose and camera to match the reference.
+- Before sharing, compare each part's local dimensions and evaluated scale with the original unposed build. Rotation changes the world bounding box. If a part was stretched, restore its original geometry and scale before repositioning it.
+
+## Mandatory artwork rules
+
+- Never use AI-generated or AI-edited imagery at any stage, including drafts, previews, textures, decals, skies, logos, effects, backgrounds and finals. Do not call image generators, inpainting, generative fill or AI upscalers. Importing or tracing generated artwork inside a scene does not make it acceptable.
+- Create, arrange, light, render and composite artwork exclusively in Blender or Roblox Studio. Use editable geometry, native text, materials, shaders, lighting, particles, Studio UI and Blender compositor nodes. Use Blender for the final render when requested. Native compositing may combine verified Blender renders or Studio captures.
+- Use references only for visual guidance. Never crop, paste, project or embed reference pixels into the artwork. Use the real Studio avatar export and its original textures. Verify the origin of imported models and their textures. Use native materials or rebuild questionable elements if provenance is unknown.
+- Scripts may drive Blender through bpy or Studio through Luau, manage files and perform read-only validation. Never draw, assemble, retouch, resize, recolor or rewrite images with external apps, standalone code or pixel buffers, including Pillow, OpenCV, ImageMagick, NumPy pixel edits or canvas. This also applies to title cards and review sheets.
+- Before sharing, check active materials, world, compositor, sequencer and linked or packed inputs. Verify the source of each visible image. Render or capture directly from the editable scene and deliver that unmodified output. Keep the source scene and state which app produced the result. If blocked, explain what is missing and stay within these tools.
 
 > Paths and tools live in `LOCAL.md` next to this file (rig .blend, Blender app, output root).
 > Read it first. If it is missing, copy `LOCAL.example.md` to `LOCAL.md` and ask the user for the
@@ -13,13 +27,49 @@ description: Make a Roblox GFX render - a transparent PNG of one player's real a
 > its MCP server, and the Aeresei R6 IK+FK rig (free, not bundled:
 > https://devforum.roblox.com/t/r6-ik-fk-blender-rig-v25/3586405).
 
-v2 = **one character per render**, cheat-to-camera posing, five looks. Not yet: group shots, held props/weapons,
-background plates, bendy elbows/knees.
+## Reuse models for environments and props
+
+1. Break the reference into the subject, foreground, background and props. Check the workspace for matching Studio exports and existing scenes first. For missing pieces, look for free, human-made 3D models before building from scratch. Favor models that match the silhouette, scale and style from the render camera. Model missing details in Blender or Studio.
+2. Start with [Kenney](https://kenney.nl/assets) for Blender-compatible geometry, including the [Nature Kit](https://kenney.nl/assets/nature-kit) and [Racing Kit](https://kenney.nl/assets/racing-kit). Search the [Roblox Creator Store](https://create.roblox.com/store/models) for Studio models. Other verified sources are welcome. Tell the user which sites and models you plan to use before assembling the scene.
+3. Verify the creator, license and texture provenance for each asset. Check permission for the intended render, modifications, export to Blender and sharing editable source files as applicable. A free listing alone does not establish those permissions. Skip unclear assets. Import geometry without running third-party scripts. Replace unverified textures with native materials.
+4. Arrange, rescale, recolor and light environment and prop geometry in Blender or Studio. Keep it editable in named collections or folders. Compare a direct camera render against the reference for framing, contact, occlusion and depth. Keep the review and approval steps.
+5. Save `SOURCES.md` beside the scene with creator, source links, asset filenames or IDs, license evidence, required credits and changes. Include required attribution with delivery. Distinguish models actually used from sites only searched. Provide the direct PNG and editable scene when permitted.
+
+For full thumbnails, compose all riders, props and scenery in one editable scene.
+Use its camera and native render settings. The avatar helper below handles one
+character at a time and assumes a transparent cutout. Reuse a verified matching
+OBJ, MTL and textures when available unless the user requests a fresh export.
+Skip step 1 in that case. For a complete scene, use its own render command
+after approval and verify framing and source inputs instead of transparent corners.
+
+## Team lineups, faceless heads and glow
+
+Run `roster` in a separate headless Blender process for multiple avatars in one editable scene. Open its saved scene for live review. Start from [roster-example.json](presets/roster-example.json). Collect or reuse one verified Studio export per username under the same output root. Keep every player's OBJ, MTL and atlas files together in their own export folder. Do not merge folders with colliding Handle filenames.
+
+```bash
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python scripts/gfx_cli.py -- roster team.json preview save
+```
+
+- Set a fresh output `name`. The builder refuses to overwrite an existing roster scene. It poses each rig separately and copies the posed parts and packed materials into named collections in `<output root>/<name>/scene.blend`. The resulting roster uses rigid meshes parented to player empties. Use the source pose to change joint angles, or move and rotate the editable parts directly. No live armatures are carried into the roster.
+- List `players` in screen order. Optional `position` is [X,Y,Z] in studs. Positive X moves left in the default camera, positive Y moves toward the lens and Z raises the player. Omit positions for an evenly spaced row. For two rows, lift the back row and bring the front row forward. Choose each `pose` by preset name, inline pose object or JSON path relative to the manifest. The roster uses one top-level camera, look and light rig. Individual pose cameras and cheats are ignored.
+- Review all heads for overlaps, hidden features and stray accessories. Check the output of `audit` for rigid dimensions and scale, and inspect the camera from the side. Add typography, logos and scenery separately in Blender when requested. Use the scene's own render settings for full posters. The CLI preview and final helpers produce transparent cutouts.
+- To revise a saved lineup, open its scene and use `glow subtle preview save`, for example. Avoid running `roster` again over user edits. Follow the same approval gate as a portrait.
+
+### Faceless controls
+
+For a single player run `build USER pose confident look matte faceless glow subtle preview save`. Apply `faceless` after material and light setup. For a lineup set `faceless` globally or override it per player. Default is false. Keep hair, eyewear and hats. The head gets a separate material and the Studio atlas stays intact.
+
+Use `faceless options.json` or a player's `faceless` object for special cases. Example options are `{"hide":["Handle4"],"reverse":true,"skin":[0.72,0.42,0.25]}`. All three keys are optional. Inspect each export first. Hide only verified face overlays by exact object name from the build report. Never reuse these example IDs blindly. For sculpted expressions, `reverse` turns only the head 180 degrees beneath the accessories. Confirm the back is blank and the silhouette still fits. Supply linear RGB in [0,1] if automatic skin sampling misses. Start from the original export to restore a face or change the baked roster settings.
+
+### Glow controls
+
+Use `glow off|subtle|medium|strong` or a strength from 0 to 1 after choosing the look. Omit it for the preset default. The roster accepts the same values in `glow`. For live review run `looks.glow("subtle")` on the skill's compositor. This rebuilds the skill post nodes while retaining the preset grade, vignette and outline. Preserve manually edited node trees separately. Inspect faces, text contrast, edge glow and corner transparency before approval.
 
 ## Pipeline (per character)
 
 Outputs: `<output root>/<username>/` -> `export/` (OBJ, MTL, atlas PNG), `scene.blend`,
-`preview_NN.png` (+ `_onbg.png` review composite), `final.png`.
+`preview_NN.png` (direct Blender output), `final.png`.
 
 1. **Studio: build + export. MCP only - never computer control.** The user fills in the
    save dialog; you wait.
@@ -63,7 +113,7 @@ Outputs: `<output root>/<username>/` -> `export/` (OBJ, MTL, atlas PNG), `scene.
    ```
    Run against the scene: put `"<.../scene.blend>"` right after `-b`, and drop `build`.
 4. **Cheat to camera** (see section below): `audit`, add `"cheats"` to pose.json, preview +
-   `witness`, show both. Repeat until the audit is clean or the user accepts a flag.
+   `witness`, show the direct main and orbit renders separately. Intentional joint gaps are advisory and need no approval. Resolve other flags or get user acceptance.
 5. **Look + lights** (two axes): `look <name>` = engine, colour management, materials, shadow
    type, compositor post and a default light rig (`presets/look-*.json`): `matte` (default,
    = v1), `cartoony`, `shiny`, `semi-realistic`, `realistic`, `toon`. Then optionally `lights <rig>` to
@@ -88,28 +138,26 @@ user is reviewing, so what they see is what renders.
 
 ## Cheat to camera (scripts/cheat.py)
 
-The render camera is the only judge: no gap, float or clipping may be VISIBLE from it; anything
-it can't see is allowed (pro animation practice: Glitch Productions, Encanto, SFM). Match the
-reference honestly first, then cheat. Cheats live in pose.json as intent and run AFTER the
-camera, followed by `camera.refit()` (lens + shift only, the camera never moves, so ray-based
-cheats stay exact). The CLI `preview` does camera -> cheats -> refit -> audit -> render.
+Judge the pose from the render camera while preserving the original proportions.
+Keep intentional joint offsets. Check for distracting intersections and unintended floating.
+Apply pose.json adjustments after camera setup, then refit the framing. The CLI `preview` does camera -> cheats -> refit -> audit -> render.
 
 ```json
 "cheats": [{"op": "unforeshorten", "part": "right_arm", "amount": 0.5},
-           {"op": "scale", "part": "right_arm", "s": 1.1},
+           {"op": "screen_move", "part": "right_arm", "y": -0.15},
            {"op": "slide", "part": "left_arm", "depth": 0.4}]
 ```
 Parts: `head torso right_arm left_arm right_leg left_leg prop:<object>`.
 
 | op | params | use |
 |---|---|---|
-| `slide` | `k` or `depth` | same picture, new depth (homothety about the camera): fix visible clipping, reorder overlaps, make contact |
+| `slide` | `k` or `depth` | translate avatar parts in depth at fixed physical size. Props retain size compensation |
 | `toward` | `studs` | same spot, bigger: forced-perspective fist/foot/prop at the lens |
 | `screen_move` | `x`,`y` studs | open negative space, fix tangents |
 | `screen_rotate` | `deg` | change the 2D angle only |
 | `unforeshorten` | `amount` 0..1 | limb aimed at the lens reads as a stub: tip it toward the picture plane |
 | `face_camera` | `deg` | box seen edge-on: turn a face to camera |
-| `scale` | `s` | emphasis (1.05-1.2); Positioner bone, so hats/accessories follow |
+| `scale` | `s` | separate props only. Forbidden for avatar parts and accessories |
 | `reattach` | - | put a moved joint back on its socket's ray (gap hidden) |
 
 `cheat.audit()` flags with measured values + suggested ops: `foreshortening` (screen/true
@@ -117,11 +165,8 @@ length < 0.55), `joint_gap` (> 3 px and visible), `visible_clip`, `face` (< 60% 
 `merged_limb` (> 70% inside the torso silhouette), `tangent` (edges 0-4 px apart), `twinning`,
 `prop_size` (< 0.6 of head height). `render.witness()` = main view | 75 deg orbit (shows the
 cheat off-camera); `render.silhouette()` = 150 px black mask (icon read).
-Amounts (practitioners publish almost none; these are starting points): keep a rigid limb
-20-35 deg off the view ray (`unforeshorten` until the audit ratio >= 0.55), near fist/prop
-1.1-1.3x, `slide` freely. Encanto's arm cheat was set for an 85 mm lens. A cheat along the ray
-mostly shows through its SHADOW: check the contact shadow still lands plausibly.
-Needs bendy limbs (not possible on rigid R6): lengthening or tapering one limb, curving the spine.
+For foreshortening, rotate the limb toward the picture plane or change the camera.
+Check contact shadows after moving parts. Use reattach only when it improves the pose.
 Lens: 85-135 mm flattens depth (slides invisible, safest for heavy cheats); 24-35 mm close and
 low exaggerates near parts by itself; 50-70 mm neutral. Camera extras: `focus` (`bbox`/`head`/
 `chest`), `dof` `{"fstop": 2.8, "focus": "head"}` (off by default: blur halos alpha edges).
@@ -133,8 +178,8 @@ low exaggerates near parts by itself; 50-70 mm neutral. Camera extras: `focus` (
 | matte | Cycles, AgX MHC | rough 0.9, spec 0.15 | catcher | - |
 | cartoony | Cycles, AgX Punchy +0.15 EV | rough 0.55, spec 0.35 | catcher | saturation 1.15, light bloom |
 | shiny | Cycles, AgX Punchy | rough 0.35, coat 0.8 @ 0.05 | catcher | light bloom |
-| semi-realistic | Cycles, AgX Base | rough 0.65, skin SSS 0.15, sheen 0.3 | blob | bloom, warm grade, vignette |
-| realistic | Cycles, AgX Base | rough 0.55, skin SSS 0.25, sheen 0.5, bump 0.15 | blob | vignette |
+| semi-realistic | Cycles, AgX Base | rough 0.75, skin SSS 0.15, sheen 0.08 | blob | bloom, warm grade, vignette |
+| realistic | Cycles, AgX Base | rough 0.8, skin SSS 0.25, sheen 0.1, bump 0.15 | blob | vignette |
 | toon | Eevee, Standard | 3 flat bands (Shader to RGB) | blob | 4 px sticker outline |
 
 Skin SSS uses a skin mask: the head atlas colour under the head's top faces, matched per texel
@@ -199,17 +244,16 @@ Camera: `yaw` (+ orbits toward its right), `pitch` (+ looks down), `lens`, `aspe
 4. Rim lights behind the character cast long shadows TOWARD the camera: a grey haze over
    the whole floor of the PNG. Only the key casts shadows.
 5. A big shadow-catcher plane leaves the corners semi-opaque (world occlusion + noise).
-   Use a disk, sized to stay in frame (min 2.4 studs), then `clean_alpha` zeroes the
-   isolated 1-3% alpha speckle Cycles scatters on the empty background whenever a
-   catcher exists.
+   Use a disk sized to stay in frame (min 2.4 studs). If alpha checks fail, adjust the
+   catcher or use native compositor nodes and render again. Never rewrite the PNG.
 6. Area lights are visible to camera rays by default; a big one near the frame edge
    puts faint alpha down a whole edge. Lights get `visible_camera = False`.
 7. Judge "nothing cropped" from the projected meshes, not alpha: the contact shadow may
    legitimately reach the frame.
 8. First Cycles render on a machine compiles Metal kernels (~2 min); later ones take seconds.
 9. Relative render paths resolve against the .blend: everything uses absolute paths.
-10. **Scale on this rig:** `*_FK` scale is inert; mesh-object scale pivots at the world origin.
-    Scale the `*_Positioner` bones (or `Head`); keys must include `scale` or the action resets it.
+10. Keep FK, Positioner, Head and mesh scales at their original values. Replace any legacy
+    avatar scale operations with translations or rotations before applying a saved pose.
 11. Copying a scene.blend elsewhere loses its relative texture paths (magenta avatar): copy
     `export/` beside it.
 12. HDRI worlds make the Cycles shadow catcher show a hard grey disk (world occlusion): HDRI
