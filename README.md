@@ -1,61 +1,53 @@
 # Roblox GFX for Blender
 
-Turn a Roblox username and a pose reference into a transparent character render.
-This [agent skill](https://skills.sh) exports the avatar from Roblox Studio, binds it to
-an R6 rig in Blender, and prepares a preview you can adjust before the final render.
+Give your agent a Roblox username and a pose reference. Get a posed R6 character in an editable Blender scene and a transparent PNG ready for your thumbnail, banner or player card.
 
-## Six looks on one pose
+![Three portraits of the same rounded R6 avatar lit with red rim, warm studio and blue rim lights](docs/r6-studio-lighting.png)
 
-![The same R6 avatar in matte, cartoony, shiny, semi-realistic, realistic and toon styles](docs/looks.png)
+*One avatar, three lighting rigs.* From left to right, these portraits use `poster-red-rim`, `studio-warm` and `poster-blue-rim` with the `confident` pose and `matte` finish.
 
-Each preset sets the materials, lighting, shadows and finishing effects. The first five
-use Cycles. Toon uses Eevee. The gallery adds a blue-gray background so you can compare
-the edges and shadows. The PNGs you get from Blender have transparent backgrounds.
+## Start with a reference
 
-## Install and set up
+Attach a pose image and try a request like this one.
+
+> Render my Roblox avatar in this pose. My username is ExamplePlayer. Use soft matte lighting with a blue rim. Show me the camera view before the final render.
+
+The skill loads the avatar in Roblox Studio and opens **Export Selection**. Save the OBJ when prompted. Blender uses the exported clothing and accessories, rounds the torso and limbs, and binds the character to the R6 rig.
+
+Review the preview and ask for changes to the pose, crop or lighting. With Blender MCP connected, you can also adjust the scene by hand. Once you approve the shot, the skill renders a 16-bit RGBA PNG at 3000 pixels on the long side.
+
+## Choose a finish
+
+![Six Blender renders of the pointing pose, labeled Matte, Cartoony, Shiny, Semi-realistic, Realistic and Toon](docs/r6-preset-gallery.png)
+
+| Preset | What to look for |
+| --- | --- |
+| `matte` | Soft highlights that keep clothing details clear |
+| `cartoony` | Stronger color and a light glow |
+| `shiny` | Bright reflections along the rounded edges |
+| `semi-realistic` | Soft skin shading, fabric sheen and a warm grade |
+| `realistic` | Fine surface texture and outdoor lighting |
+| `toon` | Three bands of shading and a sticker outline |
+
+The first five presets use Cycles. Toon uses Eevee. The gallery backgrounds are for display. The render keeps its transparency.
+
+## Install
 
 ```bash
 npx skills add Temicide/roblox-gfx-skill
 ```
 
-Choose your agent when prompted. For a global Claude Code install, run
-`npx skills add Temicide/roblox-gfx-skill -g -a claude-code`.
+Choose your agent, then copy [LOCAL.example.md](skills/roblox-gfx/LOCAL.example.md) to `LOCAL.md` in the installed skill folder. Set the Blender executable, rig file and output folder there. The environment variables `GFX_RIG` and `GFX_OUTPUT` override the last two paths.
 
-You’ll need these tools for the full workflow.
+You’ll need Blender 5.x, Python 3, Roblox Studio with its MCP server and the free [Aeresei R6 IK + FK rig v2.5](https://devforum.roblox.com/t/r6-ik-fk-blender-rig-v25/3586405). Download the rig separately. The Blender MCP add-on enables live review. The examples here were rendered in Blender 5.3.1.
 
-- **Blender 5.x**. The examples were rendered with Blender 5.3.1. Install the Blender MCP add-on for live review in an open scene.
-- **Roblox Studio** with its MCP server for avatar creation and OBJ export.
-- **[Aeresei R6 IK + FK Blender Rig v2.5](https://devforum.roblox.com/t/r6-ik-fk-blender-rig-v25/3586405)**. Download the free rig separately.
-- **Python 3** for the export watcher. A GPU speeds up rendering.
+## Recreate the pointing pose
 
-Copy [LOCAL.example.md](skills/roblox-gfx/LOCAL.example.md) to `LOCAL.md` in the installed
-skill folder. Fill in the Blender executable, rig file and output directory. You can
-also set `GFX_RIG` and `GFX_OUTPUT` to override the rig and output paths.
+An arm aimed directly at the lens can look short. The [pose adjustments](docs/point-cheats.json) turn the arm slightly away from the lens and scale it up by 10%. The side view shows how that changes the pose in 3D.
 
-## Make a render
+![The pointing pose seen through the render camera and from 75 degrees to the side](docs/r6-camera-views.png)
 
-Attach your pose reference and ask your agent something like this.
-
-> Make a transparent GFX of my Roblox avatar using this pose. My username is ExamplePlayer.
-> Use the matte look with red rim lighting and show me a preview first.
-
-1. **Save the Studio export.** When Export Selection opens, save the OBJ. Keep its MTL and texture files together.
-2. **Review the pose.** Blender binds the six R6 body parts, attaches accessories and fits the camera. Check the face, hand positions and silhouette in the preview.
-3. **Adjust the lighting.** Pick a look from the gallery or override its lights with `studio-warm`, `poster-red-rim`, `poster-blue-rim`, `strip-gloss`, `hdri-soft`, `hdri-outdoor` or `toon-key`.
-4. **Approve the final.** The skill renders `final.png` at 3000 pixels on the long side and checks for transparent corners, cropped geometry and unbound accessories.
-
-## Reproduce the gallery pose in Blender
-
-The pointing arm looks short when it aims straight at the lens. The
-[gallery adjustments](docs/point-cheats.json) turn it partway toward the picture plane
-and enlarge it by 10%. The second camera shows how the same pose looks from 75° away.
-
-![The pointing pose from the render camera and a camera rotated 75 degrees](docs/witness.png)
-
-From the repository root, start with an existing R6 Studio export in
-`$GFX_OUTPUT/Roblox/export/` containing `gfx_Roblox.obj`, its MTL and the referenced textures.
-Use a fresh output folder for this example because `build` writes `scene.blend`.
-Set the paths below to match your machine and make sure `blender` is on your PATH.
+To run the gallery example without opening Blender, clone this repository and run the following commands from its root. Set the paths for your machine. Place the Studio export in `$GFX_OUTPUT/Roblox/export/` with `gfx_Roblox.obj`, its MTL and the original textures. Use a fresh output folder to preserve any existing scene.
 
 ```bash
 export GFX_RIG="$HOME/rigs/Aeresei_R6_IKFK_v2.5.blend"
@@ -66,33 +58,10 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
   build Roblox pose point look matte cheat docs/point-cheats.json preview witness save
 ```
 
-Open `$GFX_OUTPUT/Roblox/` for the saved scene, transparent preview, background
-composite and two-camera comparison. Replace `matte` with `cartoony`, `shiny`,
-`semi-realistic`, `realistic` or `toon` to try another gallery look.
+Open `$GFX_OUTPUT/Roblox/` to find the editable `scene.blend`, the transparent preview and the two-camera comparison. To reproduce the blue-lit portrait above, replace everything after `build Roblox` with `pose confident look matte lights poster-blue-rim preview save` and crop the preview to the upper body.
 
-## Fix inset rectangles on older R6 renders
-
-![Plain torso and arms under identical red rim lighting, with the old inset outline on the left and smooth edges on the right](docs/rounding.png)
-
-The old mesh grid limited how far Blender could round each edge. Under rim lighting,
-that left a second rectangle inside each face. The builder now reserves 0.18 studs
-on the torso and 0.15 on the limbs before cutting the grid. It maps the original
-clothing back onto the rounded surfaces.
-
-**Existing scenes keep their old geometry.** Copy the original export folder into a
-new output directory under the same username, rebuild there and reapply your pose
-and lights. Keep the original scene for any manual edits. If a line remains, try a
-plain material on a copy to see whether the border is painted into the shirt.
-
-## More details
-
-- [Skill guide](skills/roblox-gfx/SKILL.md) covers pose JSON, camera adjustments, shot audits and live review.
-- [Research notes](docs/research.md) explain the lighting and posing techniques.
-
-The skill supports one avatar per render with rigid R6 limbs. Group shots and
-background scenes are outside the current workflow.
+The [skill guide](skills/roblox-gfx/SKILL.md) covers custom poses, camera controls and render checks. The [research notes](docs/research.md) explain the techniques behind them.
 
 ## License
 
-[MIT](LICENSE). Aeresei distributes the rig separately under its own terms.
-This project is independent of Roblox Corporation. Only render avatars you have permission to use.
+[MIT](LICENSE). The skill supports one rigid R6 character per render. Aeresei distributes the rig under its own terms. This independent project is unaffiliated with Roblox Corporation. Render only avatars you have permission to use.
