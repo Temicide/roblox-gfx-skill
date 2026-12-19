@@ -13,6 +13,16 @@ description: Create or revise Roblox GFX from reference images using Roblox Stud
 4. Keep the original avatar appearance by default. Add faceless styling, bloom, type, logos or organized rows only when the reference or user calls for them. Examples never supply defaults for a different project.
 5. Compare a direct camera preview to the reference. Correct framing and pose first, then lighting, materials and smaller details. Preserve approved choices across revisions. Follow the review gate below before the final render.
 
+For full scenes and game thumbnails, read [Scene and thumbnail review](references/scene-review.md) before blocking. Apply the setting, physical placement, interaction and readability checks before sharing. Include a direct small render for game thumbnails.
+
+For revisions, start from the latest editable scene, including live manual edits. Save a new version and change only the requested elements and necessary dependencies. Keep prior versions intact.
+
+## Avatar wardrobe
+
+- Reuse the matching Studio export with the original clothes and accessories. A reference uniform alone does not authorize changing the avatar. Never fabricate clothes or wearable overlays in Blender, paint over an atlas or hide the outfit under substitute geometry.
+- When a wardrobe change is requested, find suitable real Roblox avatar items in the catalog. Verify the creator, asset ID, rig compatibility and permitted use. Equip them on a temporary avatar in Studio before exporting. Preserve unrelated items and record the changes in `SOURCES.md`.
+- For a changed outfit, run the Studio helper in two stages. Apply verified IDs to the avatar description before creating the model and omit the deferred export block on the first call. Inspect the equipped model, then select and export that same model without rebuilding it. Use a fresh `GFX_OUTPUT` root for the new OBJ, MTL and textures so the original export survives. If the new look cannot be verified, retain the original and report the limitation.
+
 ## Mandatory avatar proportions
 
 - Preserve the original Roblox proportions in every draft, preview and final. Treat the head, torso and each limb as rigid pieces. Never stretch, squash, resize, taper, bend or deform them, even off camera. Keep accessories at their original size. This applies to bones, IK stretch, object transforms, modifiers and mesh edits.
@@ -37,7 +47,7 @@ description: Create or revise Roblox GFX from reference images using Roblox Stud
 
 ## Reuse models for environments and props
 
-1. Break the reference into the subject, foreground, background and props. Check the workspace for matching Studio exports and existing scenes first. For missing pieces, look for free, human-made 3D models before building from scratch. Favor models that match the silhouette, scale and style from the render camera. Model missing details in Blender or Studio.
+1. Break the reference into the subject, foreground, background and props. Check the workspace for matching Studio exports and existing scenes first. For missing pieces, look for free, human-made 3D models before building from scratch. Favor models that match the silhouette, scale and style from the render camera. Compare available models from the camera before building missing environment or prop details. Try another verified source when the first kit lacks a major asset.
 2. Start with [Kenney](https://kenney.nl/assets) for Blender-compatible geometry, including the [Nature Kit](https://kenney.nl/assets/nature-kit) and [Racing Kit](https://kenney.nl/assets/racing-kit). Search the [Roblox Creator Store](https://create.roblox.com/store/models) for Studio models. Other verified sources are welcome. Tell the user which sites and models you plan to use before assembling the scene.
 3. Verify the creator, license and texture provenance for each asset. Check permission for the intended render, modifications, export to Blender and sharing editable source files as applicable. A free listing alone does not establish those permissions. Skip unclear assets. Import geometry without running third-party scripts. Replace unverified textures with native materials.
 4. Arrange, rescale, recolor and light environment and prop geometry in Blender or Studio. Keep it editable in named collections or folders. Compare a direct camera render against the reference for framing, contact, occlusion and depth. Keep the review and approval steps.
@@ -63,7 +73,7 @@ Outputs: `<output root>/<username>/` -> `export/` (OBJ, MTL, atlas PNG), `scene.
      It waits for any new `.obj` (+ its `.mtl`) to finish writing in Documents, Desktop,
      Downloads or the output root (a few folders deep; add `--dir PATH` for elsewhere)
      and prints `EXPORT_OBJ <path>`.
-   - Run `scripts/studio_load_avatar.luau` with `execute_luau` (Edit) after replacing
+   - For wardrobe changes follow [Avatar wardrobe](#avatar-wardrobe). For the original outfit, run `scripts/studio_load_avatar.luau` with `execute_luau` (Edit) after replacing
      `USERNAME`. It builds the R6 model with HumanoidRootPart at (0,3,0), strips package
      meshes, selects it and calls `PluginManager():ExportSelection()` deferred. Studio's
      save dialog opens.
@@ -91,20 +101,20 @@ Outputs: `<output root>/<username>/` -> `export/` (OBJ, MTL, atlas PNG), `scene.
 3. **Pose from the reference.** Look at the reference, write `gfx/<username>/pose.json`
    (schema in `scripts/pose.py`; examples `presets/pose-*.json`), including a `"camera"`
    block matched to the reference angle. Render, compare side by side with the
-   reference, correct, repeat. **Show every preview to the user.**
+   reference, correct, repeat. Treat test renders as internal checks unless the user asks to see them.
    ```
    ... gfx_cli.py -- pose <path|preset> lights studio-warm preview save
    ```
    Run against the scene: put `"<.../scene.blend>"` right after `-b`, and drop `build`.
 4. **Cheat to camera** (see section below): `audit`, add `"cheats"` to pose.json, preview +
-   `witness`, show the direct main and orbit renders separately. Intentional joint gaps are advisory and need no approval. Resolve other flags or get user acceptance.
+   `witness`, inspect the direct main and orbit renders separately. Intentional joint gaps are advisory and need no approval. Resolve other flags or get user acceptance.
 5. **Look + lights** (two axes): `look <name>` = engine, colour management, materials, shadow
    type, compositor post and a default light rig (`presets/look-*.json`): `matte` (default,
    = v1), `cartoony`, `shiny`, `semi-realistic`, `realistic`, `toon`. Then optionally `lights <rig>` to
    change only the light mood: `studio-warm`, `poster-red-rim`, `poster-blue-rim`,
    `strip-gloss`, `hdri-soft`, `hdri-outdoor`, `toon-key`. `lights` alone (no look) still sets
    materials like v1. `noshadow` drops the shadow.
-6. **Review gate - STOP.** Open the scene in the user's Blender (MCP:
+6. **Review gate - STOP.** Resolve visible mistakes and verify inputs before presenting the preview. Protect unsaved edits before opening another file. Open the scene in the user's Blender (MCP:
    `bpy.ops.wm.open_mainfile(filepath=...)`), send the preview, and wait. The user may
    tweak bones/lights/camera by hand or ask in chat.
 7. **Final** only when the user says so. From the MCP in the LIVE scene (keeps their edits):

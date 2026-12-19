@@ -20,6 +20,8 @@ Attach a photo, illustration, screenshot or sketch. Tell the agent what you want
 
 The agent reads the composition, finds or exports the avatar, and stages the shot with editable geometry, materials and lights. Reference images guide the work. Their pixels stay out of the render.
 
+The skill keeps the avatar’s original outfit by default. Requested wardrobe changes use real catalog items equipped in Studio. For full scenes, the [review guide](skills/roblox-gfx/references/scene-review.md) covers vehicle placement, hand contact and local signage. Game thumbnails include a small preview so you can judge the title and action at browsing size.
+
 If Studio opens **Export Selection**, save the OBJ with its MTL and textures. The agent can reuse a matching export on later projects. Review the camera preview alongside the reference and ask for adjustments before approving the final PNG and editable Blender scene.
 
 ## Install
